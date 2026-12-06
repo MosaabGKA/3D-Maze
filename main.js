@@ -516,7 +516,7 @@ function createMaze() {
     totalCoins = coins.length;
     coinCountEl.textContent = `0 / ${totalCoins}`;
 
-    return { obstacles, coins, start, goal, goalRing, startRotation };
+    return { obstacles, coins, start, goal, goalRing, goalColumn, startRotation };
 }
 
 // ============================================================================
@@ -847,11 +847,7 @@ function restartGame() {
         scene.remove(coin);
     });
     if (mazeData.goalRing) scene.remove(mazeData.goalRing);
-    // Goal column is not directly tracked, find and remove it
-    const goalColumn = scene.getObjectByProperty('type', 'Mesh', (obj) => {
-        return obj.geometry && obj.geometry.type === 'CylinderGeometry' && obj.material.color.equals(new THREE.Color(COLORS.GOAL_COLUMN));
-    });
-    if (goalColumn) scene.remove(goalColumn);
+    if (mazeData.goalColumn) scene.remove(mazeData.goalColumn);
 
     // Generate fresh maze
     mazeData = createMaze();
