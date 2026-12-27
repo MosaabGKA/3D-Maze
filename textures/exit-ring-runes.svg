@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="256" viewBox="0 0 1024 256">
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#073b35"/>
+      <stop offset="0.22" stop-color="#126b57"/>
+      <stop offset="0.5" stop-color="#0a463d"/>
+      <stop offset="0.78" stop-color="#15745d"/>
+      <stop offset="1" stop-color="#062f31"/>
+    </linearGradient>
+    <linearGradient id="rune" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e0fff2"/>
+      <stop offset="0.5" stop-color="#69f0c2"/>
+      <stop offset="1" stop-color="#b7ff78"/>
+    </linearGradient>
+    <pattern id="runes" width="128" height="256" patternUnits="userSpaceOnUse">
+      <path d="M64 35 94 93 64 151 34 93Z" fill="none" stroke="url(#rune)" stroke-width="5"/>
+      <path d="M64 63 78 93 64 121 50 93Z" fill="#8af3ca" fill-opacity=".18" stroke="#d9fff0" stroke-width="3"/>
+      <path d="M64 151v45m-18-20 18 20 18-20M42 216h44" fill="none" stroke="#b7ff78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="64" cy="22" r="5" fill="#eaffbb"/>
+      <circle cx="24" cy="93" r="4" fill="#75edc5"/>
+      <circle cx="104" cy="93" r="4" fill="#75edc5"/>
+      <path d="M0 128h16m96 0h16" stroke="#81d9ad" stroke-opacity=".55" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <rect width="1024" height="256" fill="url(#metal)"/>
+  <path d="M0 12h1024M0 244h1024" stroke="#d6ffb5" stroke-opacity=".8" stroke-width="5"/>
+  <path d="M0 23h1024M0 233h1024" stroke="#62d4a7" stroke-opacity=".6" stroke-width="2"/>
+  <rect width="1024" height="256" fill="url(#runes)"/>
+</svg>

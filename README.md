@@ -11,18 +11,22 @@ This project implements a fully playable 3D maze adventure game where players na
 
 ### Features
 
-- **Procedural Maze Generation** - Perfect maze using DFS recursive backtracking algorithm
-- **Difficulty Selection** - Choose Easy (7×7), Normal (11×11), or Hard (15×15) maze before starting
+- **Procedural Maze Generation** - Perfect maze using DFS recursive backtracking, ending at a real opening in the outer wall
+- **Game Modes** - Play a single maze or enter the 10-level timed Level Run campaign
+- **Difficulty Selection** - Choose Easy (7×7), Normal (11×11), or Hard (15×15) for single-maze mode
+- **Sequential Progression** - Reach each exit to unlock the next campaign level; unlocked progress is saved locally
 - **Speed Regulator** - Adjust movement speed via slider before starting
-- **Character Navigation** - WASD/Arrow keys for movement and turning with smooth follow camera
-- **Camera Zoom** - Mouse scroll wheel to zoom in/out
-- **Collision Detection** - Bounding box (AABB) collision with walls with visual feedback
+- **Character Navigation** - Frame-rate-independent WASD/Arrow movement and turning with collision checks
+- **Explorer Character** - Simple articulated model with helmet, visor, backpack, boots, and swinging arms/legs
+- **In-Game Menu** - Reopen the start menu to resume a paused game or start a new one
+- **Camera Modes** - Smooth follow or OrbitControls mode (C toggles); a wall blocking the camera view fades temporarily without losing its collision
+- **Collision Detection** - Movement raycasts stop the player before walls; AABB checks cover corners with visual feedback
 - **Coin Collection** - Automatic collection by walking near coins (proximity-based)
 - **Raycasting Interaction** - Coin hover highlighting with emissive color change
-- **Timer & Score** - Real-time timer and coin counter
+- **Timer & Score** - Elapsed timer in single mode, per-level countdown in Level Run, and coin counter
 - **Dynamic Lighting** - Ambient, Hemisphere, and Directional lights with soft shadows
 - **Realistic Rendering** - PBR materials, sRGB encoding, ACES filmic tone mapping
-- **Procedural Textures** - Canvas-based stone ground texture and masonry wall texture
+- **Image Textures** - Local floor, chiseled mossy wall, brushed-gold coin, and panoramic sky textures, plus an original SVG exit-ring pattern
 - **Continuous Animations** - Rotating/pulsing goal ring, floating/rotating coins, walking animation
 - **Responsive UI** - Start menu, clean overlay with controls reference, win screen
 
@@ -35,12 +39,12 @@ This project implements a fully playable 3D maze adventure game where players na
 | Requirement | Implementation |
 |-------------|----------------|
 | **Scene Initialization** | Three.js Scene, PerspectiveCamera, WebGLRenderer with `requestAnimationFrame` loop |
-| **Camera Follow** | Smooth third-person camera lerps to character-relative offset with zoom |
-| **4+ Geometries** | BoxGeometry (walls, character), TorusGeometry (goal ring), PlaneGeometry (ground), CylinderGeometry (coins, goal column), BoxBufferGeometry (walls) |
+| **Camera Controls** | Follow camera plus OrbitControls mode for rotation, panning, and zoom; press C to toggle |
+| **4+ Geometries** | BoxGeometry/BoxBufferGeometry (walls, character), TorusGeometry (goal ring), PlaneGeometry (ground), CylinderGeometry (coins, goal column) |
 | **2+ Light Types** | AmbientLight, HemisphereLight, DirectionalLight (with shadows) |
 | **Shadows** | Enabled on renderer, lights, ground, walls, character, coins (PCFSoftShadowMap 2048×2048) |
 | **Code Structure** | Modular functions with extensive comments |
-| **Raycasting** | Coin hover highlighting; AABB collision detection |
+| **Raycasting** | `THREE.Raycaster` checks movement toward walls, highlights coins, and finds camera-obstructing walls; AABB (`THREE.Box3`) is a collision backup |
 
 ### Visual & Creative Requirements
 
@@ -48,7 +52,7 @@ This project implements a fully playable 3D maze adventure game where players na
 |-------------|----------------|
 | **3+ Material Types** | MeshBasicMaterial (goal ring), MeshPhongMaterial (goal column), MeshStandardMaterial (ground, walls, character, coins - PBR) |
 | **Color Palette** | Cohesive slate/blue/amber/green theme with hex codes |
-| **External Texture** | Procedural canvas-based stone texture (ground) and masonry texture (walls) |
+| **Texture Mapping** | Local floor, wall, and coin images plus a panoramic sky are loaded with `THREE.TextureLoader`; the exit ring uses an original SVG texture |
 | **Continuous Animation** | Goal ring rotation/pulse, coin float/rotate, character walk cycle |
 | **Scene Theme** | 3D Maze Adventure with clear visual hierarchy |
 
@@ -95,16 +99,25 @@ Serve the `3D-Maze` directory with any static file server.
 | **Move Backward** | S / ↓ |
 | **Turn Left** | A / ← |
 | **Turn Right** | D / → |
-| **Zoom Camera** | Mouse Scroll Wheel |
-| **Restart Game** | R (during gameplay) |
+| **Toggle Follow / Orbit Camera** | C (during gameplay) |
+| **Orbit Camera** | Mouse drag (left button) while Orbit mode is active |
+| **Pan Camera** | Mouse drag (right button) while Orbit mode is active |
+| **Zoom Camera** | Mouse scroll wheel |
+| **Open Menu / Pause** | Menu button in the top HUD |
+| **Resume** | Resume Game button or Escape |
+| **Start a Different Game** | Choose options in the menu, then Start New Game |
+| **Restart Game / Current Level** | R (during gameplay; after a single-maze win, R opens the main menu) |
+| **Return to Main Menu after Single-Maze Win** | Main Menu button on the result screen |
+| **Continue / Retry Campaign Level** | Button on the level result screen |
 | **Collect Coin** | Walk near it (auto-collect) |
 | **Hover Coin** | Mouse over (highlight) |
 
 ---
 
-## Start Menu
+## Game Modes and Start Menu
 
-Choose a difficulty before starting:
+### Single Maze
+Choose one difficulty before starting:
 
 | Difficulty | Maze Size | Default Speed |
 |------------|-----------|---------------|
@@ -112,7 +125,15 @@ Choose a difficulty before starting:
 | Normal | 11 × 11 | 0.21 |
 | Hard | 15 × 15 | 0.25 |
 
-Use the movement speed slider (0.12–0.32) to adjust the selected difficulty's default speed before you begin.
+The timer counts up in this mode. Use the movement speed slider (0.12–0.32) to adjust the selected difficulty's default speed. After reaching the exit, the result screen's Main Menu button returns to mode and difficulty selection.
+
+### Level Run Campaign
+- Complete **10 consecutive levels** by reaching each level's exit. The next level unlocks after the previous one is completed.
+- Maze sizes increase in steps: **7, 7, 9, 9, 11, 11, 13, 13, 15, 15** cells per side.
+- Each level has its own countdown. Larger mazes receive more time, and the time allowance adjusts for the selected movement speed. Opening the in-game menu pauses the countdown.
+- Running out of time shows a retry screen for that level. Retrying builds a fresh maze of the same size.
+- The highest unlocked level is saved in browser local storage; starting Level Run resumes from that unlocked level.
+- The final level shows the total time accumulated across levels completed in that run.
 
 ---
 
@@ -122,12 +143,19 @@ Use the movement speed slider (0.12–0.32) to adjust the selected difficulty's 
 3D-Maze/
 ├── index.html      # Main HTML file with UI overlay & start menu
 ├── main.js         # Complete game implementation (ES Module)
-└── README.md       # This file
+├── textures/       # Local image textures used by the scene
+│   ├── floor_texture.jpeg
+│   ├── grey-chiseled-mossy-stone-wall.jpg
+│   ├── brushed-gold-metal.jpg
+│   ├── horizon_bg.jpeg
+│   └── exit-ring-runes.svg
+├── README.md       # Setup, controls, and project details
+└── TODO.md         # Prioritized improvement plan
 ```
 
 ### File Descriptions
 
-- **index.html** - Contains the game canvas, start menu (difficulty + speed), UI overlay (timer, coin counter, controls reference), win screen, and loading spinner. Uses vanilla CSS for styling.
+- **index.html** - Contains the game canvas, mode/difficulty/speed start menu, UI overlay, campaign progress indicators, win/timeout screens, and loading spinner. Uses vanilla CSS for styling.
 - **main.js** - Single-file implementation containing all game logic:
   - Scene initialization (renderer, camera, lights, ground)
   - Character creation (hierarchical model with walking animation)
@@ -138,7 +166,8 @@ Use the movement speed slider (0.12–0.32) to adjust the selected difficulty's 
   - Proximity-based coin collection
   - Camera follow system with zoom
   - Continuous animations
-  - Game state management (timer, score, win/lose)
+  - Game state management (timer, coin count, completion and timeout screens)
+  - Single-maze and 10-level campaign modes with saved unlock progress
   - Difficulty presets and configurable movement speed
 
 ---
@@ -154,11 +183,21 @@ Uses **Depth-First Search (Recursive Backtracking)** to generate a perfect maze:
 5. Backtrack when no unvisited neighbors
 6. Result: Single unique path between any two cells
 
+The last cell connects through a 3-unit opening in the east boundary. The green ring and goal marker sit just outside this opening, so the player must leave the maze to complete it.
+
 ### Collision Detection
-- **Bounding Box (AABB)**: Each wall and the character have `THREE.Box3` bounds
-- **Predictive Check**: Before committing movement, test if new transform would intersect any wall
-- **Rollback**: Restore previous position and rotation on collision
+- **Movement raycasts**: Before each forward/backward step, center and side rays check for a wall in the intended direction.
+- **AABB backup**: Expanded `THREE.Box3` wall bounds catch corners and contacts missed by the rays.
+- **Axis sliding**: If a full movement step hits a wall, try the X and Z parts separately, larger component first, so a free component can still move along the wall.
+- **AABB backup**: If an individual component still intersects a wall, restore that component while keeping the player's turn.
 - **Visual Feedback**: Walls flash yellow for 350ms on collision
+
+### Character and Movement
+- The player is a `THREE.Group` composed of simple box, sphere, and cylinder meshes: body, helmet/visor, eyes, backpack, belt, arms, legs, hands, and boots.
+- The arms and legs are attached to shoulder/hip pivot groups and swing in opposite phases while walking.
+- W/S move along the character's facing direction; A/D turn left/right. Arrow keys are supported too.
+- Movement and turning scale with `THREE.Clock` delta while preserving the current speed-slider tuning at 60 Hz.
+- A blocked move attempts separate world X/Z steps, allowing simple wall sliding; turning stays responsive even when both components are blocked.
 
 ### Coin Interaction
 - **Proximity Collection**: Coins auto-collect when character enters pickup radius (1.1 units)
@@ -166,10 +205,11 @@ Uses **Depth-First Search (Recursive Backtracking)** to generate a perfect maze:
 - **Visual Feedback**: Status message on collection
 
 ### Camera System
-- **Follow Camera**: Position calculated from character's world matrix + offset + zoom
-- **Smooth Lerp**: Camera position interpolates toward desired position each frame
-- **LookAt**: Camera always looks at character (offset above)
-- **Zoom**: Mouse wheel adjusts zoom factor (clamped 0.65–1.7×)
+- **Follow Mode**: Camera smoothly follows behind the character and zooms with the mouse wheel.
+- **Orbit Mode**: Three.js `OrbitControls` provides mouse rotation, panning, and zoom around the character.
+- **Toggle**: Press C during gameplay to switch between modes.
+- **Orbit target**: Tracks the character as it moves through the maze.
+- **Wall visibility assist**: A ray from the player to the camera detects the nearest intervening wall and fades it temporarily. The wall remains solid for collision and returns to normal when it no longer blocks the view.
 
 ### Lighting & Shadows
 - **AmbientLight**: Base illumination (0.2 intensity)
@@ -180,9 +220,14 @@ Uses **Depth-First Search (Recursive Backtracking)** to generate a perfect maze:
 - **Renderer**: sRGB encoding, ACESFilmicToneMapping, exposure 0.9
 
 ### Textures
-- **Ground**: Procedural staggered flagstone pattern (512×512 canvas, 8× repeat)
-- **Walls**: Procedural masonry brick pattern (512×512 canvas, UV-scaled per wall face)
-- **Both**: CanvasTexture with RepeatWrapping, anisotropy, sRGB encoding
+- **Ground**: `textures/floor_texture.jpeg`, loaded with `THREE.TextureLoader` and repeated across the floor.
+- **Walls**: `textures/grey-chiseled-mossy-stone-wall.jpg`, loaded with `THREE.TextureLoader`; wall UVs are scaled to wall dimensions.
+- **Coins**: `textures/brushed-gold-metal.jpg` maps to the coin cylinders, with gold material color retained as a fallback.
+- **Exit Ring**: `textures/exit-ring-runes.svg` is an original repeating green rune design mapped onto the torus; a solid green ring is the fallback.
+- **Sky**: `textures/horizon_bg.jpeg`, loaded as an equirectangular scene background; the image is 16:9, so verify its horizon framing in the browser.
+- **Fallbacks**: Procedural canvas textures remain for the ground and walls if their local images cannot be loaded; a solid scene color remains if the sky image fails.
+- **Color handling**: Image textures use sRGB encoding, repeat wrapping where appropriate, and renderer-supported anisotropy.
+- **Asset note**: Verify and document the image sources/licenses before distributing or submitting the repository.
 
 ---
 
@@ -194,8 +239,8 @@ Background:    #0f172a (Slate 950)
 Ground:        Texture-defined (base #1e293b)
 Walls:         Texture-defined (base #34393e)
 Character:     #3b82f6 (Blue 500) / #2563eb (Blue 600)
-Coins:         #fbbf24 (Amber 400)
-Goal:          #22c55e (Green 500) / #86efac (Green 300)
+Coins:         Brushed gold image texture
+Goal:          Green SVG rune pattern / #86efac goal column
 UI Accent:     #38bdf8 (Sky 400)
 Collision:     #facc15 (Yellow 400)
 ```
@@ -210,18 +255,18 @@ Collision:     #facc15 (Yellow 400)
 ### Material Choices
 - **MeshStandardMaterial**: Ground, walls, character, coins (PBR, proper light response)
 - **MeshPhongMaterial**: Goal column (specular highlights, transparent)
-- **MeshBasicMaterial**: Goal ring (unlit, emissive, always visible)
+- **MeshBasicMaterial**: Goal ring (unlit, displays the original SVG rune texture)
 - **MeshStandardMaterial with emissive**: Coins (glow effect)
 
 ---
 
 ## Known Issues / Limitations
 
-1. **No physics engine** - Simple AABB collision, no sliding along walls
+1. **No physics engine** - Step-based raycast/AABB checks provide basic axis sliding, but not full physical wall response
 2. **Fixed maze sizes per difficulty** - Easy (7×7), Normal (11×11), Hard (15×15)
 3. **Single level** - No procedural level progression
 4. **No mobile touch controls** - Desktop keyboard/mouse only
-5. **Camera can clip through walls** at extreme zoom/angles (OrbitControls not used for follow cam)
+5. **Orbit camera can still enter maze walls**; the wall between the player and camera fades, but full camera collision avoidance is not implemented
 
 ---
 
