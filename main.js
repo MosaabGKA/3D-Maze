@@ -224,7 +224,7 @@ async function loadImageTextures() {
     });
 
     const [groundResult, wallResult, skyResult, coinResult, exitRingResult] = await Promise.allSettled([
-        load('./textures/floor_texture.jpeg'),
+        load('./textures/dark-weathered-rock.jpg'),
         load('./textures/grey-chiseled-mossy-stone-wall.jpg'),
         load('./textures/horizon_bg.jpeg'),
         load('./textures/brushed-gold-metal.jpg'),
