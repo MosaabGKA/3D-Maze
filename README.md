@@ -264,7 +264,7 @@ Collision:     #facc15 (Yellow 400)
 
 1. **No physics engine** - Step-based raycast/AABB checks provide basic axis sliding, but not full physical wall response
 2. **Fixed maze sizes per difficulty** - Easy (7×7), Normal (11×11), Hard (15×15)
-3. **Single level** - No procedural level progression
+3. **Single Environment** - There is only one environment for playing (single maze theme)
 4. **No mobile touch controls** - Desktop keyboard/mouse only
 5. **Orbit camera can still enter maze walls**; the wall between the player and camera fades, but full camera collision avoidance is not implemented
 
