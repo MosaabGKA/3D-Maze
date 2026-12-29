@@ -202,9 +202,6 @@ function initScene() {
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
-    // Keep a procedural fallback visible until the local image texture loads.
-    createProceduralGroundTexture(groundMesh);
-
     // Window Resize Handler
     window.addEventListener('resize', onWindowResize);
 
@@ -281,81 +278,6 @@ async function loadImageTextures() {
     } else {
         console.warn('Exit ring SVG failed to load; using the solid green ring.', exitRingResult.reason);
     }
-}
-
-/**
- * Creates a procedural stone texture for the ground.
- */
-function createProceduralGroundTexture(groundMesh) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-
-    // Base color
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Staggered flagstones with low-contrast mortar lines
-    const tileWidth = 64;
-    const tileHeight = 32;
-    for (let y = 0; y < 512; y += tileHeight) {
-        const rowOffset = (y / tileHeight) % 2 === 0 ? 0 : tileWidth / 2;
-        for (let x = -tileWidth; x < 512; x += tileWidth) {
-            const shade = 45 + Math.floor(Math.random() * 16);
-            ctx.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade + 7})`;
-            ctx.fillRect(x + rowOffset + 2, y + 2, tileWidth - 4, tileHeight - 4);
-        }
-    }
-
-    // Add some noise for texture variation
-    const imageData = ctx.getImageData(0, 0, 512, 512);
-    const data = imageData.data;
-    for (let i = 0; i < data.length; i += 4) {
-        const noise = (Math.random() - 0.5) * 10;
-        data[i] = Math.max(0, Math.min(255, data[i] + noise));     // R
-        data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + noise)); // G
-        data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + noise)); // B
-    }
-    ctx.putImageData(imageData, 0, 0);
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(8, 8);
-    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    texture.encoding = THREE.sRGBEncoding;
-
-    groundMesh.material.map = texture;
-    groundMesh.material.needsUpdate = true;
-}
-
-function createMasonryTexture() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#34393e';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    const brickWidth = 128;
-    const brickHeight = 64;
-    for (let y = 0; y < canvas.height; y += brickHeight) {
-        const rowOffset = (y / brickHeight) % 2 === 0 ? 0 : brickWidth / 2;
-        for (let x = -brickWidth; x < canvas.width; x += brickWidth) {
-            const shade = 105 + Math.floor(Math.random() * 22);
-            ctx.fillStyle = `rgb(${shade}, ${shade + 3}, ${shade + 5})`;
-            ctx.fillRect(x + rowOffset + 3, y + 3, brickWidth - 6, brickHeight - 6);
-        }
-    }
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    texture.encoding = THREE.sRGBEncoding;
-    return texture;
 }
 
 // ============================================================================
@@ -494,7 +416,7 @@ function createMaze() {
     const origin = -(size * cell) / 2;
     const wallHeight = CONFIG.WALL_HEIGHT;
     const wallThickness = CONFIG.WALL_THICKNESS;
-    const wallTexture = imageTextures.wall || createMasonryTexture();
+    const wallTexture = imageTextures.wall;
 
     // Textured, rough stone material
     const wallMaterial = new THREE.MeshStandardMaterial({
